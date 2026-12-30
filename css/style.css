@@ -1,0 +1,5 @@
+body { font-family: Arial, sans-serif; max-width: 900px; margin: 30px auto; padding: 0 16px; background: #f2f5f7; }
+input, select, button { padding: 9px; margin: 4px; }
+button { background: #0f766e; color: white; border: 0; border-radius: 5px; cursor: pointer; }
+table { width: 100%; border-collapse: collapse; background: white; margin-top: 20px; }
+th, td { border: 1px solid #ccd; padding: 9px; text-align: left; }
