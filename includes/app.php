@@ -22,11 +22,21 @@ function top($title, $css) {
     $flash = $_SESSION['flash'] ?? ''; unset($_SESSION['flash']);
     echo '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">';
     echo '<title>' . e($title) . '</title><link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/' . $css . '.css"></head><body><nav>';
-    // A menu link appears once that module's file exists
-    foreach (['index' => 'Dashboard', 'patients' => 'Patients', 'patient_edit' => 'Edit patients', 'doctors' => 'Doctors', 'departments' => 'Departments',
-        'appointments' => 'Appointments', 'queue' => 'Queue', 'users' => 'Users', 'reports' => 'Reports', 'logout' => 'Log out'] as $file => $label) {
+
+    // Show only the links this role may open
+    $role = $_SESSION['role'] ?? '';
+    $menus = [
+        'admin' => ['index' => 'Dashboard', 'patients' => 'Patients', 'patient_edit' => 'Edit patients', 'patient_account' => 'Patient accounts',
+            'doctors' => 'Doctors', 'departments' => 'Departments', 'appointments' => 'Appointments', 'queue' => 'Queue',
+            'users' => 'Users', 'reports' => 'Reports', 'medical_records' => 'Records'],
+        'receptionist' => ['index' => 'Dashboard', 'patients' => 'Patients', 'patient_edit' => 'Edit patients', 'appointments' => 'Appointments', 'queue' => 'Queue'],
+        'doctor' => ['index' => 'Dashboard', 'medical_records' => 'Records'],
+        'patient' => ['my_appointments' => 'My appointments'],
+    ];
+    foreach (($menus[$role] ?? []) + ['logout' => 'Log out'] as $file => $label) {
         if (file_exists(__DIR__ . "/../$file.php")) echo "<a href=\"$file.php\">$label</a> ";
     }
+
     echo '</nav><h1>' . e($title) . '</h1>';
     if ($flash) echo '<p class="flash">' . e($flash) . '</p>';
 }
