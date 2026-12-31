@@ -4,6 +4,10 @@ if (!isset($_SESSION["username"])) {
     header("Location: login.php");
     exit;
 }
+if ($_SESSION["role"] === "patient") {
+    header("Location: my_appointments.php");
+    exit;
+}
 require "config/database.php";
 
 $canManage = in_array($_SESSION["role"], ["admin", "receptionist"]);
@@ -23,6 +27,9 @@ $total = $pdo->query("SELECT COUNT(*) FROM patients")->fetchColumn();
 
     <?php if ($canManage): ?>
         <a href="patients.php">Patients</a> |
+    <?php endif ?>
+    <?php if ($_SESSION["role"] === "admin"): ?>
+        <a href="patient_account.php">Patient accounts</a> |
     <?php endif ?>
     <a href="logout.php">Log out</a>
 
