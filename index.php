@@ -36,6 +36,7 @@ $total = $pdo->query("SELECT COUNT(*) FROM patients")->fetchColumn();
     <?php if (in_array($role, ["admin", "doctor"])): ?>
         <a href="medical_records.php">Records</a> |
     <?php endif ?>
+    <a href="change_password.php">Change password</a> |
     <a href="logout.php">Log out</a>
 
     <h3>Registered patients: <?= (int)$total ?></h3>

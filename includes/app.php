@@ -33,7 +33,8 @@ function top($title, $css) {
         'doctor' => ['index' => 'Dashboard', 'medical_records' => 'Records'],
         'patient' => ['my_appointments' => 'My appointments'],
     ];
-    foreach (($menus[$role] ?? []) + ['logout' => 'Log out'] as $file => $label) {
+    $common = ['change_password' => 'Change password', 'logout' => 'Log out'];
+    foreach (($menus[$role] ?? []) + $common as $file => $label) {
         if (file_exists(__DIR__ . "/../$file.php")) echo "<a href=\"$file.php\">$label</a> ";
     }
 
