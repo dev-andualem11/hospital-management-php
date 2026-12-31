@@ -26,7 +26,7 @@ function top($title, $css) {
     // Show only the links this role may open
     $role = $_SESSION['role'] ?? '';
     $menus = [
-        'admin' => ['index' => 'Dashboard', 'patients' => 'Patients', 'patient_edit' => 'Edit patients', 'patient_account' => 'Patient accounts',
+        'admin' => ['index' => 'Dashboard', 'patients' => 'Patients', 'patient_edit' => 'Edit patients', 'patient_account' => 'Patient accounts', 'doctor_account' => 'Doctor accounts',
             'doctors' => 'Doctors', 'departments' => 'Departments', 'appointments' => 'Appointments', 'queue' => 'Queue',
             'users' => 'Users', 'reports' => 'Reports', 'medical_records' => 'Records'],
         'receptionist' => ['index' => 'Dashboard', 'patients' => 'Patients', 'patient_edit' => 'Edit patients', 'appointments' => 'Appointments', 'queue' => 'Queue'],
