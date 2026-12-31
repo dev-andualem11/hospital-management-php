@@ -53,3 +53,6 @@ CREATE TABLE IF NOT EXISTS queue_entries (
     FOREIGN KEY (patient_id) REFERENCES patients(id),
     FOREIGN KEY (department_id) REFERENCES departments(id)
 );
+ALTER TABLE users MODIFY role ENUM('admin','receptionist','doctor','patient') NOT NULL;
+ALTER TABLE patients ADD COLUMN IF NOT EXISTS user_id INT NULL UNIQUE;
+ALTER TABLE doctors ADD COLUMN IF NOT EXISTS user_id INT NULL UNIQUE;
