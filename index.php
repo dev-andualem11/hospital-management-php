@@ -10,7 +10,8 @@ if ($_SESSION["role"] === "patient") {
 }
 require "config/database.php";
 
-$canManage = in_array($_SESSION["role"], ["admin", "receptionist"]);
+$role = $_SESSION["role"];
+$canManage = in_array($role, ["admin", "receptionist"]);
 $total = $pdo->query("SELECT COUNT(*) FROM patients")->fetchColumn();
 ?>
 <!doctype html>
@@ -28,8 +29,12 @@ $total = $pdo->query("SELECT COUNT(*) FROM patients")->fetchColumn();
     <?php if ($canManage): ?>
         <a href="patients.php">Patients</a> |
     <?php endif ?>
-    <?php if ($_SESSION["role"] === "admin"): ?>
+    <?php if ($role === "admin"): ?>
         <a href="patient_account.php">Patient accounts</a> |
+        <a href="doctor_account.php">Doctor accounts</a> |
+    <?php endif ?>
+    <?php if (in_array($role, ["admin", "doctor"])): ?>
+        <a href="medical_records.php">Records</a> |
     <?php endif ?>
     <a href="logout.php">Log out</a>
 
