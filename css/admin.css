@@ -129,3 +129,54 @@ progress { display:block; width:100%; height:8px; accent-color:var(--blue); }
 [data-theme=dark] .range .on { background:#0f766e; color:#fff; }
 select { font:inherit; border:1px solid var(--line); border-radius:8px; padding:7px 10px; background:#f8fcfb; color:var(--ink); }
  
+/* ===== Colorful statistics, profile, insights ===== */
+.stats .card.stat:nth-child(1) { background:linear-gradient(135deg,#2563eb,#4f46e5); }
+.stats .card.stat:nth-child(2) { background:linear-gradient(135deg,#047857,#0f766e); }
+.stats .card.stat:nth-child(3) { background:linear-gradient(135deg,#7c3aed,#a21caf); }
+.stats .card.stat:nth-child(4) { background:linear-gradient(135deg,#0369a1,#0e7490); }
+.stats .card.stat:nth-child(5) { background:linear-gradient(135deg,#c2410c,#be123c); }
+.stats .card.stat:nth-child(6) { background:linear-gradient(135deg,#be185d,#9d174d); }
+.stats .card.stat:nth-child(7) { background:linear-gradient(135deg,#b45309,#92400e); }
+.stats .card.stat:nth-child(8) { background:linear-gradient(135deg,#0f766e,#155e75); }
+.stats .card.stat:nth-child(9) { background:linear-gradient(135deg,#15803d,#166534); }
+.stats .card.stat:nth-child(10) { background:linear-gradient(135deg,#b91c1c,#9f1239); }
+.stats .card.stat { position:relative; overflow:hidden; border:0; color:#fff; gap:8px; }
+.stats .card.stat strong { color:#fff; font-size:34px; }
+.stats .card.stat svg { width:52px; height:52px; padding:12px; border-radius:16px; color:#fff; background:rgba(255,255,255,.2); }
+.stats .card.stat::after { content:""; position:absolute; width:110px; height:110px; right:-30px; top:-30px; border-radius:50%; background:rgba(255,255,255,.12); }
+.account { position:relative; }
+.account summary { cursor:pointer; list-style:none; }
+.account summary b { display:grid; place-items:center; width:24px; height:24px; border-radius:50%; background:#5eead4; color:#08282b; }
+.account .card { position:absolute; right:0; top:calc(100% + 8px); width:230px; z-index:20; color:var(--text); }
+.account .card a { display:block; padding-top:10px; color:var(--blue); font-weight:600; }
+.ring { width:180px; height:180px; margin:10px auto; display:grid; place-items:center; border-radius:50%; background:radial-gradient(closest-side,#fff 72%,transparent 73%), conic-gradient(#7c3aed calc(var(--p)*1%),#e9e2fb 0); }
+.ring strong { font-size:34px; color:#4c1d95; }
+@media print { .sidebar, header button, .account, .actions, .range, #filter, #state, #export { display:none !important; } main { margin:0; } * { -webkit-print-color-adjust:exact; print-color-adjust:exact; } .card { break-inside:avoid; } }
+ 
+/* ===== Kept statistic colors and profile photo ===== */
+.stats .card.stat:nth-child(2) { background:linear-gradient(135deg,#ea580c,#c2410c); }
+.stats .card.stat:nth-child(5) { background:linear-gradient(135deg,#dc2626,#9f1239); }
+.stats .card.stat:nth-child(8) { background:linear-gradient(135deg,#1d4ed8,#3730a3); }
+.stats .card.stat:nth-child(9) { background:linear-gradient(135deg,#475569,#1e293b); }
+header .account { margin-left:auto; order:10; }
+.account summary b, .avatar { background:#fff; }
+.avatar { width:28px; height:28px; border-radius:50%; object-fit:cover; }
+.account summary .avatar { display:block; width:48px; height:48px; border:3px solid #fff; }
+.avatar.big { display:block; width:96px; height:96px; margin:0 auto 8px; border:3px solid #5eead4; }
+.avatar.side { float:left; width:40px; height:40px; margin-right:10px; }
+.upload { display:block; text-align:center; cursor:pointer; color:var(--blue); font-weight:600; margin-bottom:10px; }
+ 
+/* ===== Compact header, soft statistic cards ===== */
+header { background:#0d4f4c; }
+header .title .actions { margin-top:10px; }
+header .actions a { background:#fff; color:#0d3033; padding:6px 14px; border-radius:30px; font-weight:600; font-size:12px; }
+:root:not([data-theme=dark]) .stats .card.stat:nth-child(n) { background:#d9efeb; border:1px solid #bbdfd8; color:#40595a; }
+:root:not([data-theme=dark]) .stats .card.stat:nth-child(n):has(.amber) { background:#fcefd2; border-color:#f0dcae; }
+:root:not([data-theme=dark]) .stats .card.stat:nth-child(n):has(.green) { background:#dff1e2; border-color:#c3e2c9; }
+:root:not([data-theme=dark]) .stats .card.stat strong { color:#0d3033; font-size:28px; }
+:root:not([data-theme=dark]) .stats .card.stat::after { display:none; }
+:root:not([data-theme=dark]) .stats .card.stat svg { width:38px; height:38px; padding:9px; border-radius:11px; background:#fff; }
+:root:not([data-theme=dark]) .stats .card.stat .blue { color:#0f766e; }
+:root:not([data-theme=dark]) .stats .card.stat .green { color:#16845b; }
+:root:not([data-theme=dark]) .stats .card.stat .amber { color:#a86f00; }
+ 

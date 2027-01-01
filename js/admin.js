@@ -47,6 +47,13 @@ document.getElementById('theme').addEventListener('click', () => {
     try { localStorage.setItem('theme', root.dataset.theme); } catch (e) {}
 });
  
+// Print report and close the profile menu on outside clicks
+document.getElementById('print').addEventListener('click', () => window.print());
+document.addEventListener('click', e => {
+    const account = document.querySelector('.account');
+    if (!account.contains(e.target)) account.open = false;
+});
+ 
 // Live clock
 const clock = document.getElementById('clock');
 const tick = () => clock.textContent = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
@@ -85,8 +92,10 @@ if (window.Chart) {
     const trend = draw('trend', 'line', data.trend, {}, { borderColor: '#0f766e', tension: 0.3 });
     const registrations = data.registrations && draw('registrations', 'bar', data.registrations);
     draw('status', 'doughnut', data.status, {}, { backgroundColor: colors });
-    draw('queue', 'doughnut', data.queue, {}, { backgroundColor: colors });
-    draw('departments', 'bar', data.departments, { indexAxis: 'y' });
+    draw('queue', 'doughnut', data.queue, {}, { backgroundColor: ['#eab308', '#4f46e5', '#64748b', '#c2413b'] });
+    draw('departments', 'bar', data.departments, { indexAxis: 'y' }, { backgroundColor: ['#7c3aed', '#f59e0b', '#ea580c', '#db2777'], borderRadius: 8 });
+    draw('genders', 'doughnut', data.genders, {}, { backgroundColor: ['#2563eb', '#db2777'] });
+    draw('byDepartment', 'bar', data.byDepartment, {}, { backgroundColor: ['#f59e0b', '#7c3aed', '#0f766e', '#eab308'], borderRadius: 8 });
  
     // 7 / 30 day switch
     document.querySelectorAll('[data-days]').forEach(button => button.addEventListener('click', () => {
