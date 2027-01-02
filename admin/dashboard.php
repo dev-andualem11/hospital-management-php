@@ -4,6 +4,29 @@ auth(['admin']); // Administrators only
 date_default_timezone_set('Africa/Addis_Ababa');
 $today = date('Y-m-d');
  
+// Profile photo: one file per user, outside Git
+$userId = (int) ($_SESSION['user_id'] ?? 0);
+$photoDir = __DIR__ . '/../uploads/avatars';
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['avatar'])) {
+    $file = $_FILES['avatar'];
+    $message = 'Choose a JPG, PNG or WEBP image under 2 MB.';
+    if ($userId && $file['error'] === UPLOAD_ERR_OK && $file['size'] <= 2 * 1024 * 1024) {
+        $info = getimagesize($file['tmp_name']); // reads the real content, not the name
+        $ext = [IMAGETYPE_JPEG => 'jpg', IMAGETYPE_PNG => 'png', IMAGETYPE_WEBP => 'webp'][$info[2] ?? 0] ?? null;
+        if ($ext) {
+            if (!is_dir($photoDir)) mkdir($photoDir, 0755, true);
+            foreach (glob("$photoDir/$userId.*") as $old) unlink($old);
+            $message = move_uploaded_file($file['tmp_name'], "$photoDir/$userId.$ext")
+                ? 'Profile photo updated.' : 'The photo could not be saved.';
+        }
+    }
+    done('dashboard.php', $message);
+}
+$found = glob("$photoDir/$userId.*");
+$avatar = $found
+    ? '../uploads/avatars/' . basename($found[0]) . '?v=' . filemtime($found[0])
+    : 'data:image/svg+xml;base64,' . base64_encode('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" fill="#d8dce3"/><circle cx="32" cy="24" r="12" fill="#fff"/><path d="M8 64c2-17 12-24 24-24s22 7 24 24z" fill="#fff"/></svg>');
+ 
 // Approve or cancel a pending appointment (app.php already checks the CSRF token)
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     $id = filter_input(INPUT_POST, 'id', FILTER_VALIDATE_INT);
@@ -48,7 +71,7 @@ function daily($sql, $values, $start) {
 $appt = statusCounts("SELECT status, COUNT(*) total FROM appointments GROUP BY status",
     ['PENDING', 'APPROVED', 'COMPLETED', 'CANCELLED']);
 $queue = statusCounts("SELECT status, COUNT(*) total FROM queue_entries WHERE queue_date = ? GROUP BY status",
-    ['WAITING', 'SERVING', 'COMPLETED', 'SKIPPED'], [$today]);
+    ['SERVING', 'WAITING', 'COMPLETED', 'SKIPPED'], [$today]);
 $todayCount = dashboardCount("SELECT COUNT(*) FROM appointments WHERE visit_date = ?", [$today]);
  
 // label => [value, icon, colour]
@@ -82,9 +105,9 @@ $activities = hasColumn('activity_logs', 'action')
 $newUsers = rows("SELECT username, role FROM users ORDER BY id DESC LIMIT 3");
  
 $notes = [
-    "{$appt['PENDING']} appointments waiting for approval",
-    "$todayCount appointments scheduled today",
-    "{$queue['WAITING']} patients waiting in the queue",
+    $appt['PENDING'] . ' appointment(s) waiting for approval',
+    "$todayCount appointment(s) scheduled today",
+    $queue['WAITING'] . ' patient(s) waiting in the queue',
 ];
 foreach ($newUsers as $u) $notes[] = "Recent account: {$u['username']} ({$u['role']})";
 $noteCount = count(array_filter([$appt['PENDING'], $todayCount, $queue['WAITING']]));
@@ -102,12 +125,24 @@ $workload = rows("SELECT d.full_name, COUNT(a.id) total FROM doctors d
 $hour = (int) date('G');
 $greeting = $hour < 12 ? 'Good morning' : ($hour < 17 ? 'Good afternoon' : 'Good evening');
  
+$me = rows("SELECT * FROM users WHERE id = ?", [$_SESSION['user_id'] ?? 0])[0] ?? [];
+$genders = array_column(rows("SELECT gender, COUNT(*) total FROM patients GROUP BY gender"), 'total', 'gender');
+$byDepartment = array_column(rows("SELECT dp.name, COUNT(a.id) total FROM departments dp
+    LEFT JOIN doctors d ON d.department_id = dp.id
+    LEFT JOIN appointments a ON a.doctor_id = d.id GROUP BY dp.id, dp.name"), 'total', 'name');
+$closed = array_sum($appt) - $appt['CANCELLED'];
+$rate = $closed ? (int) round($appt['COMPLETED'] / $closed * 100) : 0;
+ 
 // Link only to pages that exist; others are marked "Soon"
 function navLink($file, $label, $icon) {
     $inner = '<i data-lucide="' . $icon . '"></i>' . e($label);
+    if ($file === 'appointments') {
+        echo '<a href="appointments.php">' . $inner . '</a>';
+        return;
+    }
     echo file_exists(__DIR__ . "/../$file.php")
         ? '<a href="../' . $file . '.php">' . $inner . '</a>'
-        : '<span class="soon">' . $inner . '<small>Soon</small></span>';
+        : ''; // hide pages that are not ready
 }
 // Prefer a local copy so the demo works offline
 function asset($local, $cdn) {
@@ -120,7 +155,7 @@ function asset($local, $cdn) {
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Admin Control Center | Medicare</title>
-    <link rel="stylesheet" href="../css/admin.css">
+    <link rel="stylesheet" href="../css/admin.css?v=<?= filemtime(__DIR__ . '/../css/admin.css') ?>">
 </head>
 <body>
 <aside class="sidebar" id="sidebar">
@@ -128,7 +163,6 @@ function asset($local, $cdn) {
     <nav>
         <a class="active" href="dashboard.php"><i data-lucide="layout-dashboard"></i>Dashboard</a>
         <?php
-        navLink('index', 'Main dashboard', 'house');
         navLink('patients', 'Patients', 'contact');
         navLink('doctors', 'Doctors', 'stethoscope');
         navLink('departments', 'Departments', 'building-2');
@@ -147,7 +181,7 @@ function asset($local, $cdn) {
         navLink('change_password', 'Change password', 'key-round');
         ?>
     </nav>
-    <div class="profile"><strong><?= e($adminName) ?></strong><span>Administrator</span></div>
+    <div class="profile"><img class="avatar side" src="<?= e($avatar) ?>" alt=""><strong><?= e($adminName) ?></strong><span>Administrator</span></div>
     <a class="logout" href="../logout.php"><i data-lucide="log-out"></i>Sign out</a>
 </aside>
  
@@ -157,28 +191,39 @@ function asset($local, $cdn) {
         <div class="title">
             <p>Administration / Dashboard</p>
             <h1>Admin Control Center</h1>
-        </div>
-        <span class="chip"><?= e(date('D, d M Y')) ?></span>
-        <span class="chip online">Database connected</span>
-        <a class="chip" href="#notifications" aria-label="<?= $noteCount ?> alerts"><i data-lucide="bell"></i><em><?= $noteCount ?></em></a>
-        <span class="chip"><?= e($adminName) ?></span>
-        <button id="theme" class="chip" type="button"><i data-lucide="moon"></i>Theme</button>
-    </header>
- 
-    <?php if ($flash): ?><p class="card flash" role="status"><?= e($flash) ?></p><?php endif; ?>
-    <section class="hero">
-        <div>
-            <h2><?= $greeting ?>, <?= e($adminName) ?></h2>
-            <p><?= $todayCount ?> appointments today, <?= $queue['WAITING'] ?> waiting in the queue.</p>
+            <p><?= $greeting ?>, <?= e($adminName) ?>. <?= $todayCount ?> <?= $todayCount === 1 ? 'appointment' : 'appointments' ?> today, <?= $queue['WAITING'] ?> waiting in the queue.</p>
             <div class="actions">
                 <?php foreach (['patients' => 'Patients', 'appointments' => 'Appointments', 'queue' => 'Queue', 'doctor_account' => 'Doctor accounts'] as $file => $label):
-                    if (file_exists(__DIR__ . "/../$file.php")): ?>
-                    <a href="../<?= $file ?>.php"><?= $label ?></a>
+                    if ($file === 'appointments' || file_exists(__DIR__ . "/../$file.php")): ?>
+                    <a href="<?= $file === 'appointments' ? '' : '../' ?><?= $file ?>.php"><?= $label ?></a>
                 <?php endif; endforeach; ?>
             </div>
         </div>
-        <time id="clock"></time>
-    </section>
+        <span class="chip"><?= e(date('D, d M Y')) ?> · <time id="clock"></time></span>
+        <span class="chip online">Database connected</span>
+        <a class="chip" href="#notifications" aria-label="<?= $noteCount ?> alerts"><i data-lucide="bell"></i><em><?= $noteCount ?></em></a>
+        <button id="print" class="chip" type="button"><i data-lucide="printer"></i>Print</button>
+        <button id="theme" class="chip" type="button"><i data-lucide="moon"></i>Theme</button>
+        <details class="account">
+            <summary aria-label="Open profile menu"><img class="avatar" src="<?= e($avatar) ?>" alt=""></summary>
+            <div class="card">
+                <img class="avatar big" src="<?= e($avatar) ?>" alt="Your profile photo">
+                <form method="post" enctype="multipart/form-data">
+                    <?= token() ?>
+                    <label class="upload">Change photo
+                        <input type="file" name="avatar" accept="image/jpeg,image/png,image/webp" onchange="this.form.submit()" hidden>
+                    </label>
+                </form>
+                <strong><?= e($adminName) ?></strong>
+                <p>Role: Administrator</p>
+                <p>Member since: <?= e(!empty($me['created_at']) ? date('d M Y', strtotime($me['created_at'])) : 'Not recorded') ?></p>
+                <a href="../change_password.php">Change password</a>
+                <a href="../logout.php">Sign out</a>
+            </div>
+        </details>
+    </header>
+ 
+    <?php if ($flash): ?><p class="card flash" role="status"><?= e($flash) ?></p><?php endif; ?>
  
     <section class="stats">
         <?php foreach ($stats as $label => [$value, $icon, $color]): ?>
@@ -188,6 +233,14 @@ function asset($local, $cdn) {
             <span><?= e($label) ?></span>
         </article>
         <?php endforeach; ?>
+    </section>
+ 
+    <section class="grid">
+        <article class="card"><h2>Completion rate</h2>
+            <div class="ring" style="--p:<?= $rate ?>"><strong><?= $rate ?>%</strong></div>
+            <p class="empty">Completed out of appointments not cancelled</p></article>
+        <article class="card"><h2>Patients by gender</h2><div class="chart"><canvas id="genders"></canvas></div></article>
+        <article class="card"><h2>Appointments by department</h2><div class="chart"><canvas id="byDepartment"></canvas></div></article>
     </section>
  
     <div class="range">Trend period
@@ -281,10 +334,12 @@ function asset($local, $cdn) {
     'status' => $appt,
     'queue' => $queue,
     'departments' => array_column($departments, 'total', 'name'),
+    'genders' => $genders,
+    'byDepartment' => $byDepartment,
 ], JSON_HEX_TAG | JSON_HEX_AMP) ?></script>
 <script src="<?= asset('chart.umd.js', 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js') ?>"></script>
 <script src="<?= asset('lucide.min.js', 'https://cdn.jsdelivr.net/npm/lucide@0.469.0/dist/umd/lucide.min.js') ?>"></script>
-<script src="../js/admin.js"></script>
+<script src="../js/admin.js?v=<?= filemtime(__DIR__ . '/../js/admin.js') ?>"></script>
 </body>
 </html>
  
