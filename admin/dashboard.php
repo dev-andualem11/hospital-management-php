@@ -136,10 +136,6 @@ $rate = $closed ? (int) round($appt['COMPLETED'] / $closed * 100) : 0;
 // Link only to pages that exist; others are marked "Soon"
 function navLink($file, $label, $icon) {
     $inner = '<i data-lucide="' . $icon . '"></i>' . e($label);
-    if ($file === 'appointments') {
-        echo '<a href="appointments.php">' . $inner . '</a>';
-        return;
-    }
     echo file_exists(__DIR__ . "/../$file.php")
         ? '<a href="../' . $file . '.php">' . $inner . '</a>'
         : ''; // hide pages that are not ready
@@ -195,7 +191,7 @@ function asset($local, $cdn) {
             <div class="actions">
                 <?php foreach (['patients' => 'Patients', 'appointments' => 'Appointments', 'queue' => 'Queue', 'doctor_account' => 'Doctor accounts'] as $file => $label):
                     if ($file === 'appointments' || file_exists(__DIR__ . "/../$file.php")): ?>
-                    <a href="<?= $file === 'appointments' ? '' : '../' ?><?= $file ?>.php"><?= $label ?></a>
+                    <a href="../<?= $file ?>.php"><?= $label ?></a>
                 <?php endif; endforeach; ?>
             </div>
         </div>
